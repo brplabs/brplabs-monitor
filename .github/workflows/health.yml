@@ -1,0 +1,49 @@
+name: Health check
+
+# Outside watchdog for the BRPLABS production apps (H-040). Public repo on
+# purpose: scheduled runs every 5 minutes are free here and would exhaust a
+# private repo's free minutes in about a week. It holds no secrets in the code;
+# the Resend key and the heartbeat secret are GitHub secrets.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Targets file to use instead of targets.txt (for staging tests)'
+        required: false
+        default: ''
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          CEO_EMAIL: ${{ secrets.CEO_EMAIL }}
+          COS_URL: ${{ secrets.COS_URL }}
+          MONITOR_SECRET: ${{ secrets.MONITOR_SECRET }}
+          TARGETS: ${{ github.event.inputs.targets || 'targets.txt' }}
+        run: ./check.sh
+      - name: Save state and keep the schedule alive
+        run: |
+          git config user.name "brplabs-monitor"
+          git config user.email "monitor@users.noreply.github.com"
+          # GitHub switches off scheduled runs in a public repo after 60 quiet
+          # days, so touch a heartbeat file when the last commit is 30 days old.
+          last=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - last )) -gt 2592000 ]; then date -u +%FT%TZ > heartbeat.txt; fi
+          if [ -f .changed ]; then rm .changed; fi
+          git add -A
+          git diff --cached --quiet || { git commit -qm "monitor: state change" && git push -q; }
