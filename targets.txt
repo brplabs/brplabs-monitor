@@ -3,3 +3,4 @@
 brplabs-cos=https://brplabs-cos.fly.dev/api/health
 brplabs-opportunity-pipeline=https://brplabs-opportunity-pipeline.fly.dev/api/health
 brplabs-ceo-dashboard=https://brplabs-ceo-dashboard.fly.dev/api/health
+brplabs-ceo-dashboard-staging=https://brplabs-ceo-dashboard-staging.fly.dev/api/health

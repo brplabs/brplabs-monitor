@@ -16,7 +16,7 @@ results='[]'
 send_mail() { # subject, body
   jq -n --arg from "$RESEND_FROM_EMAIL" --arg to "$CEO_EMAIL" --arg s "$1" --arg t "$2" \
     '{from:$from,to:[$to],subject:$s,text:$t}' |
-    curl -sS -m 30 -o /dev/null -w 'mail:%{http_code}\n' -X POST https://api.resend.com/emails \
+    curl -sS -m 30 -w '\nmail:%{http_code}\n' -X POST https://api.resend.com/emails \
       -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' --data @-
 }
 
